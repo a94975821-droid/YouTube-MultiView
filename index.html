@@ -1,0 +1,877 @@
+<style>
+  html { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #0b0e14;
+    color: #e8ecf3;
+    text-align: left;
+    min-height: 100vh;
+  }
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(11,14,20,.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid #1e2635;
+    padding: 10px 14px;
+  }
+  .topbar h1 {
+    margin: 0 0 8px 0; font-size: 18px; letter-spacing: .2px;
+  }
+  .topbar h1 span { color: #ff4e45; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  #urlInput {
+    flex: 1 1 260px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid #2a3448;
+    background: #131927;
+    color: #fff;
+    font-size: 14px;
+    outline: none;
+  }
+  #urlInput:focus { border-color: #3b82f6; }
+  button {
+    padding: 9px 13px;
+    border-radius: 10px;
+    border: 1px solid #2a3448;
+    background: #1a2233;
+    color: #e8ecf3;
+    font-size: 13.5px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  button:hover { background: #232e45; border-color: #3b82f6; }
+  button.primary { background: #ff0033; border-color: #ff0033; color: #fff; font-weight: 700; }
+  button.primary:hover { background: #d9002b; }
+  button.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+  button.small { padding: 5px 8px; font-size: 12px; border-radius: 8px; }
+  button:disabled { opacity: .45; cursor: default; }
+  select {
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1px solid #2a3448;
+    background: #1a2233;
+    color: #e8ecf3;
+    font-size: 13.5px;
+    cursor: pointer;
+  }
+  .hint { font-size: 12.5px; color: #93a0b8; margin-top: 7px; }
+  .controls2 { margin-top: 8px; }
+  .controls2 .label { font-size: 12px; color: #93a0b8; margin-right: 2px; }
+  #gridCtn {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    height: calc(100vh - 178px);
+    min-height: 420px;
+  }
+  #gridCtn.cols-1 { grid-template-columns: 1fr; }
+  #gridCtn.cols-2 { grid-template-columns: repeat(2, 1fr); }
+  #gridCtn.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  #gridCtn.cols-5 { grid-template-columns: repeat(5, 1fr); }
+  #gridCtn.cols-6 { grid-template-columns: repeat(6, 1fr); }
+  /* dherai video huda page scroll hunchha, tile 16:9 ma baschha */
+  #gridCtn.many { height: auto; }
+  #gridCtn.many .tile { min-height: 0; }
+  #gridCtn.many .playerWrap { flex: none; aspect-ratio: 16/9; min-height: 140px; }
+  @media (max-width: 900px) {
+    #gridCtn.cols-3, #gridCtn.cols-4, #gridCtn.cols-5, #gridCtn.cols-6 { grid-template-columns: repeat(2, 1fr); }
+    #gridCtn { height: auto; min-height: 60vh; }
+    .tile { min-height: 0; aspect-ratio: auto; }
+    .playerWrap { flex: none; aspect-ratio: 16/9; min-height: 180px; }
+  }
+  @media (max-width: 560px) {
+    #gridCtn.cols-2, #gridCtn.cols-3, #gridCtn.cols-4, #gridCtn.cols-5, #gridCtn.cols-6 { grid-template-columns: 1fr; }
+    .tileBar button.small { padding: 8px 10px; font-size: 14px; } /* thulo tap target */
+  }
+  /* ---- trending panel ---- */
+  #trendPanel {
+    background: #0d1320;
+    border-bottom: 1px solid #1e2635;
+    padding: 10px 14px 14px;
+    max-height: 46vh;
+    overflow-y: auto;
+  }
+  .trendHead { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 15px; }
+  #trendStatus { font-size: 12px; color: #93a0b8; }
+  #trendGrid, #histGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+  }
+  .histHead { font-size: 14px; margin: 2px 0 8px; }
+  .histNote { font-size: 11.5px; color: #93a0b8; }
+  #histSec { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px dashed #26314a; }
+  .tcard {
+    background: #131927;
+    border: 1px solid #26314a;
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .tcard img { width: 100%; aspect-ratio: 16/9; object-fit: cover; background: #000; display: block; }
+  .tcard .tt {
+    font-size: 12.5px; font-weight: 600; line-height: 1.3;
+    padding: 7px 8px 2px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    min-height: 2.6em;
+  }
+  .tcard .tc { font-size: 11.5px; color: #93a0b8; padding: 0 8px 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tcard button { margin: 0 8px 8px; }
+  .trendLoading { grid-column: 1/-1; text-align: center; padding: 26px; color: #93a0b8; font-size: 14px; }  .spinner { display: inline-block; animation: spin 1s linear infinite; font-size: 20px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (max-width: 560px) {
+    #trendGrid, #histGrid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .tile {
+    position: relative;
+    background: #000;
+    border: 1px solid #222c42;
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 220px;
+  }
+  .tile.solo { border-color: #22c55e; box-shadow: 0 0 0 1px #22c55e; }
+  .tile.audible { border-color: #3b82f6; box-shadow: 0 0 0 1px #3b82f6; }
+  .tile.audible .dot { background: #3b82f6; }
+  .tile.err { border-color: #ef4444; }
+  .tile.err .dot { background: #ef4444; }
+  .playerWrap { flex: 1; position: relative; min-height: 0; background: #000; }
+  .playerWrap iframe, .playerWrap div[id^="player-"] {
+    position: absolute; inset: 0; width: 100% !important; height: 100% !important;
+  }
+  .tileBar {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    padding: 7px 8px;
+    background: #111726;
+    border-top: 1px solid #1e2635;
+    font-size: 12px;
+  }
+  .tileBar .vid {
+    flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: #aeb9cf; font-family: monospace; font-size: 11.5px;
+  }
+  .tileBar .dot { width: 8px; height: 8px; border-radius: 50%; background: #475569; flex-shrink: 0; }
+  .tile.solo .dot { background: #22c55e; }
+  .empty {
+    grid-column: 1 / -1;
+    border: 2px dashed #26314a;
+    border-radius: 14px;
+    padding: 40px 20px;
+    text-align: center;
+    color: #93a0b8;
+  }
+  .empty b { color: #e8ecf3; }
+  #toast {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
+    background: #1a2233; border: 1px solid #334155;
+    padding: 10px 16px; border-radius: 10px; font-size: 13px;
+    opacity: 0; pointer-events: none; transition: opacity .25s;
+    z-index: 50; max-width: 90vw;
+  }
+  #toast.show { opacity: 1; }
+  .count { font-size: 12px; color: #93a0b8; }
+</style>
+
+<div class="topbar">
+  <h1><span>▶</span> YouTube MultiView</h1>
+  <div class="row">
+    <input id="urlInput" placeholder="YouTube link / ID paste garnus — e.g. https://youtu.be/dQw4w9WgXcQ" />
+    <button id="addBtn" class="primary">+ Add</button>
+    <select id="fillCount" title="Kati tile ma bharne">
+      <option value="2">×2</option>
+      <option value="4">×4</option>
+      <option value="5" selected>×5</option>
+      <option value="10">×10</option>
+      <option value="20">×20</option>
+    </select>
+    <button id="fillBtn" title="Input ko link lai dherai tile ma eutai video bharne">⧉ Fill</button>
+    <button id="demoBtn">Demo 4 videos</button>
+    <button id="clearBtn">Clear</button>
+    <span class="count" id="countEl"></span>
+  </div>
+  <div class="row controls2">
+    <span class="label">Layout:</span>
+    <button data-layout="auto" class="active layoutBtn">Auto</button>
+    <button data-layout="1" class="layoutBtn">1</button>
+    <button data-layout="2" class="layoutBtn">2</button>
+    <button data-layout="3" class="layoutBtn">3</button>
+    <button data-layout="4" class="layoutBtn">4</button>
+    <button data-layout="5" class="layoutBtn">5</button>
+    <span style="width:6px"></span>
+    <button id="playAllBtn">▶ Play all</button>
+    <button id="pauseAllBtn">⏸ Pause all</button>
+    <button id="muteAllBtn">🔇 Mute all</button>
+    <button id="unmuteAllBtn" title="Sabai tile ko sound on">🔊 Unmute all</button>
+    <button id="trendBtn" title="Trending videos herne">🔥 Trending</button>
+    <button id="loopAllBtn" title="Sabai video sakkepachi auto replay">🔁 Loop: Off</button>
+    <button id="shareBtn">🔗 Share link</button>
+  </div>
+  <div class="hint">Tip: euta video ko matra sound sunna — tyo tile ma <b>🎧 Solo</b> thichnus. Eutai video sabai tile ma bharna link paste garera <b>⧉ Fill</b> thichnus. Browser le first click pachi matra sound dinchha.</div>
+</div>
+
+<div id="trendPanel" hidden>
+  <div id="histSec" hidden>
+    <div class="histHead">📌 <b>Tapaaile paste gareko videos</b> <span class="histNote">(real-time — paste gari bittikai yaha dekhinhchha)</span></div>
+    <div id="histGrid"></div>
+  </div>
+  <div class="trendHead">
+    <b>🔥 YouTube Trending</b>
+    <select id="regionSel" title="Region">
+      <option value="IN" selected>India</option>
+      <option value="US">USA</option>
+      <option value="GB">UK</option>
+      <option value="NP">Nepal</option>
+    </select>
+    <span id="trendStatus"></span>
+    <button id="trendReload" class="small" title="Refresh trending">↻</button>
+    <span style="flex:1"></span>
+    <button id="trendClose" class="small">✕ Close</button>
+  </div>
+  <div id="trendGrid"></div>
+</div>
+
+<div id="gridCtn" class="cols-2"></div>
+<div id="toast"></div>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+  const gridCtn = document.getElementById('gridCtn');
+  const urlInput = document.getElementById('urlInput');
+  const countEl = document.getElementById('countEl');
+  const toastEl = document.getElementById('toast');
+  const MAX_VIDEOS = 20;
+
+  let videos = []; // array of { id, key }
+  let players = {}; // key -> YT.Player
+  let mutedState = {}; // key -> bool
+  let soloKey = null;
+  let loopAll = false; // on bhaye sabai video sakkepachi auto replay
+  let layout = 'auto';
+  let ytReady = false;
+  let uid = 0;
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastEl._t);
+    toastEl._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  // Accept: full watch URL, youtu.be, shorts, live, embed, raw ID, multiple separated by space/comma/newline
+  function extractIds(text) {
+    if (!text) return [];
+    const parts = text.split(/[\s,;\n]+/).map(s => s.trim()).filter(Boolean);
+    const out = [];
+    for (const p of parts) {
+      const id = parseOneId(p);
+      if (id) out.push(id);
+    }
+    return out;
+  }
+  function parseOneId(s) {
+    s = s.trim();
+    if (!s) return null;
+    // raw 11-char ID
+    if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
+    // pattern-based: scheme kateko/bigreko link ma pani kaam garchha (e.g. "s://youtube.com/shorts/ID")
+    let pat = s.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^ ]*)v=|watch\/|shorts\/|live\/|embed\/|v\/))([A-Za-z0-9_-]{11})/);
+    if (pat) return pat[1];
+    // proper URL parse (query params, attribution_link, vagera)
+    try {
+      let u = s;
+      if (!/^https?:\/\//i.test(u) && (u.includes('youtu') || u.includes('youtube'))) u = 'https://' + u;
+      const url = new URL(u);
+      const host = url.hostname.replace(/^www\./, '').replace(/^m\./, '');
+      if (host === 'youtu.be') {
+        const id = url.pathname.slice(1).split('/')[0];
+        if (/^[a-zA-Z0-9_-]{11}$/.test(id)) return id;
+      }
+      if (host.endsWith('youtube.com') || host.endsWith('youtube-nocookie.com')) {
+        const v = url.searchParams.get('v');
+        if (v && /^[a-zA-Z0-9_-]{11}$/.test(v)) return v;
+        // attribution_link jasto encoded share link: ?u=/watch%3Fv%3Dxxx
+        const u2 = url.searchParams.get('u');
+        if (u2) {
+          const m0 = decodeURIComponent(u2).match(/[?&]v=([A-Za-z0-9_-]{11})/);
+          if (m0) return m0[1];
+        }
+        const m = url.pathname.match(/\/(shorts|live|embed|v|watch)\/([a-zA-Z0-9_-]{11})/);
+        if (m) return m[2];
+      }
+    } catch (e) { /* URL hoina */ }
+    return null; // chinena — jpt 11-char token nikalda galat video load hunchha, so null
+  }
+
+  // paste history: user le paste/add gareko video IDs (localStorage, max 30)
+  function pushHist(id) {
+    try {
+      let h = JSON.parse(localStorage.getItem('yt-multiview-history') || '[]');
+      h = h.filter(x => x && x.id !== id);
+      h.unshift({ id, ts: Date.now() });
+      localStorage.setItem('yt-multiview-history', JSON.stringify(h.slice(0, 30)));
+    } catch (e) {}
+  }
+  function getHist() {
+    try {
+      const h = JSON.parse(localStorage.getItem('yt-multiview-history') || '[]');
+      return Array.isArray(h) ? h.filter(x => x && /^[A-Za-z0-9_-]{11}$/.test(x.id || '')) : [];
+    } catch (e) { return []; }
+  }
+  function saveState() {    try {
+      localStorage.setItem('yt-multiview', JSON.stringify(videos.map(v => v.id)));
+    } catch (e) {}
+    const ids = videos.map(v => v.id).join(',');
+    const url = new URL(location.href);
+    if (ids) url.hash = 'v=' + ids;
+    else url.hash = '';
+    history.replaceState(null, '', url.toString());
+    updateCount();
+  }
+
+  function loadInitial() {
+    // 1) hash has priority (share link)
+    const h = location.hash || '';
+    const hm = h.match(/v=([^&]+)/);
+    if (hm) {
+      const ids = hm[1].split(',').map(s => parseOneId(s)).filter(Boolean);
+      if (ids.length) return ids.slice(0, MAX_VIDEOS);
+    }
+    // 2) localStorage
+    try {
+      const saved = JSON.parse(localStorage.getItem('yt-multiview') || '[]');
+      if (Array.isArray(saved) && saved.length) return saved.filter(Boolean).slice(0, MAX_VIDEOS);
+    } catch (e) {}
+    // 3) demo from main.pjs
+    try {
+      if (window.root && root.demoVideos && root.demoVideos.length) return root.demoVideos.slice(0, 4);
+    } catch (e) {}
+    return [];
+  }
+
+  function updateCount() {
+    countEl.textContent = videos.length ? videos.length + '/' + MAX_VIDEOS + ' videos' : '';
+  }
+
+  function applyLayout() {
+    let cols = 2;
+    const n = videos.length;
+    if (layout !== 'auto') {
+      cols = parseInt(layout, 10);
+    } else {
+      if (n <= 1) cols = 1;
+      else if (n <= 2) cols = 2;
+      else if (n <= 4) cols = 2;
+      else if (n <= 6) cols = 3;
+      else if (n <= 9) cols = 3;
+      else if (n <= 16) cols = 4;
+      else cols = 5;
+      if (n === 3 && window.innerWidth > 1100) cols = 3;
+    }
+    gridCtn.className = 'cols-' + cols + (n > 4 ? ' many' : '');
+  }
+
+  function addVideo(id) {
+    if (!id) return false;
+    if (videos.some(v => v.id === id)) { toast('Yo video pahile nai chha. Same video dherai tile ma chahinchha bhane ⧉ Fill use garnus.'); return false; }
+    return addVideoForce(id);
+  }
+
+  // same video pani dherai tile ma bharna milne (Fill button ko lagi, duplicate allowed)
+  function addVideoForce(id) {
+    if (!id) return false;
+    if (videos.length >= MAX_VIDEOS) { toast('Max ' + MAX_VIDEOS + ' videos. Euta hataera feri add garnus.'); return false; }
+    const key = 'k' + (++uid) + '_' + id;
+    videos.push({ id, key, loop: loopAll });
+    pushHist(id); // paste history (trending panel ko "mero videos" ko lagi)
+    mutedState[key] = true; // start muted (autoplay policy)
+    buildTile({ id, key });
+    applyLayout();
+    saveState();
+    return true;
+  }
+
+  function removeVideo(key) {
+    videos = videos.filter(v => v.key !== key);
+    try { if (players[key]) players[key].destroy(); } catch (e) {}
+    delete players[key];
+    delete mutedState[key];
+    if (soloKey === key) soloKey = null;
+    document.querySelector(`[data-tile="${key}"]`)?.remove();
+    if (!videos.length) renderEmpty();
+    applyLayout();
+    saveState();
+  }
+
+  function moveVideo(key, dir) {
+    const i = videos.findIndex(v => v.key === key);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= videos.length) return;
+    const [v] = videos.splice(i, 1);
+    videos.splice(j, 0, v);
+    // re-render order: simplest rebuild all
+    rebuildAll();
+    saveState();
+  }
+
+  function renderEmpty() {
+    gridCtn.innerHTML = `<div class="empty"><b>Khali chha.</b><br><br>Mathi YouTube link paste गरेर <b>+ Add</b> thichnus.<br>Ekdai choti dherai link pani paste garna milchha.<br><br><button id="emptyDemoBtn" class="primary">Demo videos load gara</button></div>`;
+    document.getElementById('emptyDemoBtn')?.addEventListener('click', loadDemo);
+  }
+
+  function buildTile(v) {
+    if (!document.querySelector(`[data-tile="${v.key}"]`)) {
+      // first tile being added — clear empty state
+      if (gridCtn.querySelector('.empty')) gridCtn.innerHTML = '';
+    }
+    const tile = document.createElement('div');
+    tile.className = 'tile' + (soloKey === v.key ? ' solo' : '');
+    tile.dataset.tile = v.key;
+    tile.innerHTML = `
+      <div class="playerWrap"><div id="player-${v.key}"></div></div>
+      <div class="tileBar">
+        <span class="dot"></span>
+        <span class="vid" title="${v.id}">${v.id}</span>
+        <button class="small muteBtn">${mutedState[v.key] ? '🔇' : '🔊'}</button>
+        <button class="small soloBtn">🎧 Solo</button>
+        <button class="small loopBtn" title="Sakkepachi auto replay">🔁</button>
+        <button class="small moveLBtn" title="left">◀</button>
+        <button class="small moveRBtn" title="right">▶</button>
+        <button class="small fsBtn" title="fullscreen">⛶</button>
+        <button class="small closeBtn" title="remove">✕</button>
+      </div>`;
+    gridCtn.appendChild(tile);
+
+    tile.querySelector('.muteBtn').addEventListener('click', (e) => {
+      toggleMute(v.key, e.target);
+    });
+    tile.querySelector('.soloBtn').addEventListener('click', () => soloVideo(v.key));
+    tile.querySelector('.loopBtn').addEventListener('click', () => toggleLoop(v.key));
+    tile.querySelector('.closeBtn').addEventListener('click', () => removeVideo(v.key));
+    tile.querySelector('.fsBtn').addEventListener('click', () => {
+      const wrap = tile.querySelector('.playerWrap');
+      if (document.fullscreenElement) document.exitFullscreen();
+      else wrap.requestFullscreen?.();
+    });
+    tile.querySelector('.moveLBtn').addEventListener('click', () => moveVideo(v.key, -1));
+    tile.querySelector('.moveRBtn').addEventListener('click', () => moveVideo(v.key, 1));
+
+    createPlayer(v);
+  }
+
+  function rebuildAll() {
+    // destroy players, rebuild DOM in order
+    Object.keys(players).forEach(k => { try { players[k].destroy(); } catch (e) {} });
+    players = {};
+    gridCtn.innerHTML = '';
+    if (!videos.length) { renderEmpty(); return; }
+    videos.forEach(buildTile);
+  }
+
+  function createPlayer(v) {
+    if (!ytReady) return; // onYouTubeIframeAPIReady will create pending ones
+    try {
+      players[v.key] = new YT.Player('player-' + v.key, {
+        videoId: v.id,
+        width: '100%',
+        height: '100%',
+        playerVars: {
+          autoplay: 1, mute: 1, rel: 0,
+          enablejsapi: 1, playsinline: 1
+        },
+        events: {
+          onReady: (e) => {
+            try { e.target.mute(); } catch (err) {}
+            // if this tile is solo, unmute it
+            if (soloKey === v.key) {
+              try { e.target.unMute(); e.target.setVolume(100); e.target.playVideo(); } catch (err) {}
+            }
+            refreshTileUI();
+          },
+          // ID thik bhayera pani video play nahune (private/deleted/embed-off) bhaye tile ma rato chin
+          onError: (e) => {
+            const msgs = { 2: 'Invalid video ID', 5: 'Player error', 100: 'Video bhetiena (private/deleted)', 101: 'Yo video le embed allow gareko chhaina', 150: 'Yo video le embed allow gareko chhaina' };
+            const msg = msgs[e.data] || ('Error ' + e.data);
+            document.querySelector(`[data-tile="${v.key}"]`)?.classList.add('err');
+            toast('⚠ ' + v.id + ': ' + msg);
+          },
+          // Loop on bhaye video sakkepachi suru bata auto replay (Pause nathichda samma)
+          onStateChange: (e) => {
+            const ended = (window.YT && YT.PlayerState && e.data === YT.PlayerState.ENDED) || e.data === 0;
+            if (ended) {
+              const entry = videos.find(x => x.key === v.key);
+              if (entry && entry.loop) { try { e.target.seekTo(0); e.target.playVideo(); } catch (err) {} }
+            }
+          }
+        }
+      });
+    } catch (e) {
+      console.warn('player create failed', e);
+    }
+  }
+
+  window.onYouTubeIframeAPIReady = function () {
+    ytReady = true;
+    videos.forEach(v => { if (!players[v.key]) createPlayer(v); });
+  };
+  // fallback if API script cached weirdly
+  setTimeout(() => {
+    if (!ytReady && window.YT && window.YT.Player) window.onYouTubeIframeAPIReady();
+  }, 3000);
+
+  function refreshTileUI() {
+    document.querySelectorAll('.tile').forEach(tile => {
+      const key = tile.dataset.tile;
+      const muteBtn = tile.querySelector('.muteBtn');
+      if (muteBtn) muteBtn.textContent = mutedState[key] ? '🔇' : '🔊';
+      tile.classList.toggle('solo', soloKey === key);
+      tile.classList.toggle('audible', !mutedState[key] && soloKey !== key);
+      const soloBtn = tile.querySelector('.soloBtn');
+      if (soloBtn) {
+        soloBtn.classList.toggle('active', soloKey === key);
+        soloBtn.textContent = soloKey === key ? '✅ Solo' : '🎧 Solo';
+      }
+      const entry = videos.find(x => x.key === key);
+      const loopBtn = tile.querySelector('.loopBtn');
+      if (loopBtn) {
+        const on = !!(entry && entry.loop);
+        loopBtn.classList.toggle('active', on);
+        loopBtn.textContent = on ? '🔂' : '🔁';
+      }
+    });
+    const loopAllBtn = document.getElementById('loopAllBtn');
+    if (loopAllBtn) {
+      loopAllBtn.classList.toggle('active', loopAll);
+      loopAllBtn.textContent = loopAll ? '🔂 Loop: On' : '🔁 Loop: Off';
+    }
+  }
+
+  function toggleLoop(key) {
+    const entry = videos.find(x => x.key === key);
+    if (!entry) return;
+    entry.loop = !entry.loop;
+    if (entry.loop) restartIfEnded(key); // rokieko thiyo bhane turuntai suru gara
+    refreshTileUI();
+    if (entry.loop) toast('🔂 Yo tile ma loop on — sakkepachi auto replay.');
+  }
+
+  // loop on garda already-sakeko video lai turuntai restart garne
+  function restartIfEnded(key) {
+    try {
+      const p = players[key];
+      if (!p || !p.getPlayerState) return;
+      const st = p.getPlayerState();
+      if (st === 0 || st === 5 || st === -1) { p.seekTo(0); p.playVideo(); }
+    } catch (e) {}
+  }
+
+  function toggleMute(key, btnEl) {
+    const p = players[key];
+    if (!p || !p.mute) { toast('Player load hudai chha — 1 sec pachi feri thichnus.'); return; }
+    mutedState[key] = !mutedState[key];
+    try {
+      if (mutedState[key]) p.mute();
+      else {
+        p.unMute(); p.setVolume(100);
+        // pause/ended state ma unmute matra garda sound aaudaina — play pani gara
+        try { const st = p.getPlayerState(); if (st !== 1) { p.seekTo(0); p.playVideo(); } } catch (e2) { try { p.playVideo(); } catch (e3) {} }
+      }
+    } catch (e) {}
+    if (!mutedState[key] && soloKey && soloKey !== key) soloKey = null; // manual unmute cancels solo
+    refreshTileUI();
+  }
+
+  function soloVideo(key) {
+    if (soloKey === key) {
+      // unsolo -> mute all again? keep solo video unmuted, just remove highlight
+      soloKey = null;
+      refreshTileUI();
+      return;
+    }
+    soloKey = key;
+    videos.forEach(v => {
+      const p = players[v.key];
+      mutedState[v.key] = (v.key !== key);
+      try {
+        if (!p || !p.mute) return;
+        if (v.key === key) { p.unMute(); p.setVolume(100); p.playVideo(); }
+        else p.mute();
+      } catch (e) {}
+    });
+    refreshTileUI();
+    toast('🎧 Euta ko matra sound on — aru mute.');
+  }
+
+  // ---- global buttons ----
+  document.getElementById('addBtn').addEventListener('click', () => {
+    const ids = extractIds(urlInput.value);
+    if (!ids.length) { toast('YouTube link / ID milena. Link check garnus.'); return; }
+    let added = 0;
+    ids.slice(0, MAX_VIDEOS - videos.length).forEach(id => { if (addVideo(id)) added++; });
+    if (added) { urlInput.value = ''; toast(added + ' video add bhayo.'); }
+  });
+  // Fill: input ko link lai select gareko count samma tile ma eutai video bharne
+  document.getElementById('fillBtn').addEventListener('click', () => {
+    const ids = extractIds(urlInput.value);
+    if (!ids.length) { toast('YouTube link / ID milena. Link check garnus.'); return; }
+    const id = ids[0];
+    const want = parseInt(document.getElementById('fillCount').value, 10) || 5;
+    const space = MAX_VIDEOS - videos.length;
+    const n = Math.min(want, space);
+    if (n <= 0) { toast('Full — ' + MAX_VIDEOS + '/' + MAX_VIDEOS + ' videos. Euta hataera feri try garnus.'); return; }
+    for (let i = 0; i < n; i++) addVideoForce(id);
+    urlInput.value = '';
+    toast(n + ' tile ma yahi video load bhayo.');
+  });
+  urlInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') document.getElementById('addBtn').click();
+  });
+
+  function loadDemo() {
+    let demo = [];
+    try { demo = (window.root && root.demoVideos) || []; } catch (e) {}
+    if (!demo.length) demo = ['dQw4w9WgXcQ', 'aqz-KE-bpKQ', '9bZkp7q19f0', 'e-ORhEE9VVg'];
+    demo.slice(0, 4).forEach(id => addVideo(id));
+  }
+  document.getElementById('demoBtn').addEventListener('click', loadDemo);
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    Object.keys(players).forEach(k => { try { players[k].destroy(); } catch (e) {} });
+    players = {}; mutedState = {}; videos = []; soloKey = null;
+    renderEmpty(); applyLayout(); saveState();
+  });
+
+  document.getElementById('playAllBtn').addEventListener('click', () => {
+    Object.values(players).forEach(p => { try { p.playVideo(); } catch (e) {} });
+  });
+  document.getElementById('pauseAllBtn').addEventListener('click', () => {
+    Object.values(players).forEach(p => { try { p.pauseVideo(); } catch (e) {} });
+  });
+  document.getElementById('muteAllBtn').addEventListener('click', () => {
+    soloKey = null;
+    Object.keys(players).forEach(k => {
+      mutedState[k] = true;
+      try { players[k].mute(); } catch (e) {}
+    });
+    refreshTileUI();
+  });
+  document.getElementById('unmuteAllBtn').addEventListener('click', async () => {
+    soloKey = null;
+    const keys = Object.keys(players);
+    // 1) turuntai sabai lai command — real-time feel (icon pani turuntai update)
+    keys.forEach(k => {
+      mutedState[k] = false;
+      try { players[k].unMute(); } catch (e) {}
+      try { players[k].setVolume(100); } catch (e) {}
+      try { if (players[k].getPlayerState() !== 1) players[k].playVideo(); } catch (e) {}
+    });
+    refreshTileUI();
+    // 2) background ma verify — chhuteko bhaye matra retry
+    await new Promise(r => setTimeout(r, 900));
+    const pending = [];
+    keys.forEach(k => { try { if (players[k].isMuted()) pending.push(k); } catch (e) { pending.push(k); } });
+    for (const k of pending) {
+      try { players[k].unMute(); players[k].setVolume(100); players[k].playVideo(); } catch (e) {}
+      await new Promise(r => setTimeout(r, 120));
+    }
+    if (pending.length) await new Promise(r => setTimeout(r, 600));
+    let ok = 0;
+    keys.forEach(k => {
+      let audible = false;
+      try { audible = !players[k].isMuted(); } catch (e) {}
+      mutedState[k] = !audible; // icon lai actual sanga sync
+      if (audible) ok++;
+    });
+    refreshTileUI();
+    toast(ok === keys.length
+      ? '🔊 Sabai tile ko sound on.'
+      : `🔊 ${ok}/${keys.length} ma sound on — baki tile ko 🔇 button chhuttai thichnus.`);
+  });
+  document.getElementById('loopAllBtn').addEventListener('click', () => {
+    loopAll = !loopAll;
+    videos.forEach(x => { x.loop = loopAll; if (loopAll) restartIfEnded(x.key); });
+    refreshTileUI();
+    toast(loopAll ? '🔂 Loop on — video sakkepachi auto replay hunchha (Pause nathichda samma).' : 'Loop off.');
+  });
+  document.getElementById('shareBtn').addEventListener('click', async () => {
+    saveState();
+    const link = location.href;
+    try {
+      await navigator.clipboard.writeText(link);
+      toast('🔗 Link copy bhayo — jasko sanga share gare pani yahi videos khulchha.');
+    } catch (e) {
+      prompt('Yo link copy garnus:', link);
+    }
+  });
+
+  document.querySelectorAll('.layoutBtn').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.layoutBtn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      layout = b.dataset.layout;
+      applyLayout();
+    });
+  });
+
+  window.addEventListener('resize', applyLayout);
+
+  // ---- trending panel ----
+  const trendPanel = document.getElementById('trendPanel');
+  const trendGrid = document.getElementById('trendGrid');
+  const trendStatus = document.getElementById('trendStatus');
+  let trendLoadedFor = '';
+  // invidious public API (key bina trending dinchha) — pahilo chaleko linchha
+  const TREND_HOSTS = [
+    'https://yt.chocolatemoo53.com',
+    'https://invidious.nerdvpn.de',
+    'https://invidious.f5.si',
+    'https://iv.duti.dev',
+    'https://invidious.jing.rocks',
+  ];
+  function trendUrls(region) {
+    const urls = [];
+    TREND_HOSTS.forEach((h, i) => {
+      urls.push(h + '/api/v1/trending?region=' + region);
+      if (i === 0) urls.push(h + '/api/v1/popular?region=' + region);
+    });
+    return urls;
+  }
+  function fmtViews(n) {
+    n = Number(n);
+    if (!isFinite(n)) return '';
+    if (n >= 1e9) return (n / 1e9).toFixed(1) + 'B views';
+    if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M views';
+    if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K views';
+    return n + ' views';
+  }
+  function fmtDur(s) {
+    s = Number(s);
+    if (s === -1) return 'LIVE';
+    if (!isFinite(s) || s < 0) return '';
+    const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+    return m + ':' + String(sec).padStart(2, '0');
+  }
+  function escHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function renderTrending(vids, src) {
+    trendStatus.textContent = vids.length + ' videos • ' + src;
+    trendGrid.innerHTML = '';
+    vids.forEach(t => {
+      const card = document.createElement('div');
+      card.className = 'tcard';
+      card.innerHTML = `
+        <img loading="lazy" src="https://i.ytimg.com/vi/${t.id}/mqdefault.jpg" alt="" />
+        <div class="tt" title="${escHtml(t.title)}">${escHtml(t.title)}</div>
+        <div class="tc">${escHtml(t.channel)}${t.views ? ' • ' + escHtml(t.views) : ''}${t.dur ? ' • ' + escHtml(t.dur) : ''}</div>
+        <button class="small">+ Add</button>`;
+      card.querySelector('button').addEventListener('click', () => {
+        if (addVideo(t.id)) toast('Trending bata add bhayo.');
+        else if (videos.some(v => v.id === t.id)) document.getElementById('gridCtn').scrollIntoView({ behavior: 'smooth' });
+      });
+      trendGrid.appendChild(card);
+    });
+  }
+  async function loadTrending(force) {
+    const region = document.getElementById('regionSel').value;
+    if (!force && trendLoadedFor === region && trendGrid.querySelector('.tcard')) return;
+    trendLoadedFor = region;
+    trendStatus.textContent = '';
+    trendGrid.innerHTML = '<div class="trendLoading"><span class="spinner">⏳</span><br>Trending load hudai chha...</div>';
+    // 1) invidious public API (key bina, rich data)
+    for (const url of trendUrls(region)) {
+      try {
+        const txt = await root.superFetch(url).then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.text(); });
+        const data = JSON.parse(txt);
+        if (Array.isArray(data) && data.length) {
+          const vids = [];
+          for (const s of data.slice(0, 30)) {
+            let id = null;
+            if (/^[A-Za-z0-9_-]{11}$/.test(String(s.videoId || ''))) id = s.videoId; // invidious
+            else { const m = String(s.url || '').match(/v=([A-Za-z0-9_-]{11})/); if (m) id = m[1]; } // piped-style
+            if (!id) continue;
+            vids.push({
+              id,
+              title: s.title || id,
+              channel: s.author || s.uploaderName || s.uploader || '',
+              views: fmtViews(s.viewCount ?? s.views),
+              dur: fmtDur(s.lengthSeconds ?? s.duration),
+            });
+            if (vids.length >= 20) break;
+          }
+          if (vids.length >= 5) { renderTrending(vids, 'Trending • ' + region); return; }
+        }
+      } catch (e) { /* arko source try */ }
+    }
+    trendStatus.textContent = '';
+    trendGrid.innerHTML = '<div class="trendLoading">❌ Trending load bhaena. Internet / pachi feri try garnus.</div>';
+    trendLoadedFor = '';
+  }
+  document.getElementById('trendBtn').addEventListener('click', () => {
+    trendPanel.hidden = !trendPanel.hidden;
+    document.getElementById('trendBtn').classList.toggle('active', !trendPanel.hidden);
+    if (!trendPanel.hidden) { renderHistory(); loadTrending(false); }
+  });
+  document.getElementById('trendClose').addEventListener('click', () => {
+    trendPanel.hidden = true;
+    document.getElementById('trendBtn').classList.remove('active');
+  });
+  document.getElementById('regionSel').addEventListener('change', () => loadTrending(true));
+  document.getElementById('trendReload').addEventListener('click', () => { renderHistory(); loadTrending(true); });
+
+  // user le paste gareko videos — real-time section (title oEmbed bata, key bina)
+  async function renderHistory() {
+    const wrap = document.getElementById('histSec');
+    const grid = document.getElementById('histGrid');
+    const h = getHist().slice(0, 12);
+    if (!h.length) { wrap.hidden = true; return; }
+    wrap.hidden = false;
+    grid.innerHTML = '';
+    h.forEach(x => {
+      const card = document.createElement('div');
+      card.className = 'tcard';
+      card.innerHTML = `
+        <img loading="lazy" src="https://i.ytimg.com/vi/${x.id}/mqdefault.jpg" alt="" />
+        <div class="tt" data-tt="${x.id}">Loading...</div>
+        <div class="tc">paste gareko video</div>
+        <button class="small">+ Add</button>`;
+      card.querySelector('button').addEventListener('click', () => {
+        if (addVideo(x.id)) toast('History bata add bhayo.');
+      });
+      grid.appendChild(card);
+    });
+    await Promise.all(h.map(async (x) => {
+      const el = grid.querySelector(`[data-tt="${x.id}"]`);
+      try {
+        const txt = await root.superFetch('https://www.youtube.com/oembed?url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + x.id) + '&format=json').then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.text(); });
+        const j = JSON.parse(txt);
+        if (el && j.title) { el.textContent = j.title; el.title = j.title; return; }
+      } catch (e) {}
+      if (el && el.textContent === 'Loading...') { el.textContent = x.id; el.title = x.id; }
+    }));
+  }
+
+  // ---- boot ----
+  (function boot() {
+    const initial = loadInitial();
+    if (!initial.length) {
+      renderEmpty();
+    } else {
+      initial.forEach(id => {
+        const key = 'k' + (++uid) + '_' + id;
+        videos.push({ id, key, loop: loopAll });
+        mutedState[key] = true;
+        buildTile({ id, key });
+      });
+    }
+    applyLayout();
+    saveState();
+  })();
+  window.addVideoId = addVideo;
+  // test/debug hook: window.mv.getPlayers() -> {key: YT.Player}, window.mv.getVideos() -> [{id,key}]
+  window.mv = { getPlayers: () => players, getVideos: () => videos.map(v => ({ ...v })) };
+</script>

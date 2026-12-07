@@ -1,0 +1,14 @@
+// YouTube MultiView - metadata + config
+
+$meta
+  title = YouTube MultiView
+  description = Paste multiple YouTube links and watch them together in a grid. Play/pause all, solo audio, shareable link.
+  // header minimal so videos get max space
+  header
+    mode = minimal
+
+// default demo videos (IDs only)
+demoVideos = [["dQw4w9WgXcQ", "aqz-KE-bpKQ", "9bZkp7q19f0", "e-ORhEE9VVg"]]
+
+// trending list ko lagi (CORS-free fetch)
+superFetch = {import:super-fetch-plugin}
